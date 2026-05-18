@@ -1,45 +1,53 @@
-/**
- * Sample React Native App
- * https://github.com/facebook/react-native
- *
- * @format
- */
+import React, { JSX, useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, BackHandler, View } from 'react-native';
+import { WebView } from 'react-native-webview';
 
-import { NewAppScreen } from '@react-native/new-app-screen';
-import { StatusBar, StyleSheet, useColorScheme, View } from 'react-native';
-import {
-  SafeAreaProvider,
-  useSafeAreaInsets,
-} from 'react-native-safe-area-context';
+function App(): JSX.Element {
+  const webviewRef = useRef<WebView>(null);
+  const [canGoBack, setCanGoBack] = useState(false);
 
-function App() {
-  const isDarkMode = useColorScheme() === 'dark';
+  // Handle Android Back button
+  useEffect(() => {
+    const subscription = BackHandler.addEventListener(
+      'hardwareBackPress',
+      () => {
+        if (canGoBack && webviewRef.current) {
+          webviewRef.current.goBack();
+          return true;
+        }
+        return false;
+      },
+    );
 
-  return (
-    <SafeAreaProvider>
-      <StatusBar barStyle={isDarkMode ? 'light-content' : 'dark-content'} />
-      <AppContent />
-    </SafeAreaProvider>
-  );
-}
-
-function AppContent() {
-  const safeAreaInsets = useSafeAreaInsets();
+    return () => subscription.remove();
+  }, [canGoBack]);
 
   return (
-    <View style={styles.container}>
-      <NewAppScreen
-        templateFileName="App.tsx"
-        safeAreaInsets={safeAreaInsets}
-      />
-    </View>
+    <WebView
+      ref={webviewRef}
+      source={{ uri: 'https://lotd.fly.dev/' }}
+      javaScriptEnabled
+      domStorageEnabled
+      startInLoadingState
+      onNavigationStateChange={state => setCanGoBack(state.canGoBack)}
+      renderLoading={() => (
+        <View
+          // eslint-disable-next-line react-native/no-inline-styles
+          style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}
+        >
+          <ActivityIndicator size="large" />
+        </View>
+      )}
+      onShouldStartLoadWithRequest={request => {
+        const allowedHost = 'https://lotd.fly.dev';
+        if (!request.url.startsWith(allowedHost)) {
+          // block external sites (or open in browser if you want)
+          return false;
+        }
+        return true;
+      }}
+    />
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-});
 
 export default App;
